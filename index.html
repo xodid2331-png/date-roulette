@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3D2C5C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>주말 행선지 룰렛</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --peach:#FFB37A;
+    --rose:#E0708F;
+    --plum:#3D2C5C;
+    --night:#241836;
+    --gold:#F6A93B;
+    --coral:#FF6B6B;
+    --card:#FFF7EE;
+    --ink:#2E2440;
+    --ink-soft:#6B5E7A;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:'Gowun Dodum',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,var(--peach) 0%,var(--rose) 42%,var(--plum) 100%);
+    background-attachment:fixed;
+    min-height:100dvh;
+    display:flex;justify-content:center;
+    padding:env(safe-area-inset-top) 18px calc(env(safe-area-inset-bottom) + 18px);
+    overflow-x:hidden;
+  }
+  .app{width:100%;max-width:460px;padding-top:max(28px,env(safe-area-inset-top));display:flex;flex-direction:column;}
+
+  /* ── header ── */
+  .eyebrow{font-family:'Jua';font-size:14px;letter-spacing:1px;color:rgba(255,255,255,.85);text-align:center;}
+  h1{font-family:'Jua';font-size:34px;line-height:1.18;color:#fff;text-align:center;margin-top:6px;text-shadow:0 2px 14px rgba(45,20,50,.28);}
+  .next-date{
+    margin:14px auto 0;display:inline-flex;align-items:center;gap:7px;align-self:center;
+    background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    color:#fff;font-size:13.5px;padding:8px 15px;border-radius:999px;
+  }
+  .next-date b{font-family:'Jua';font-weight:400;}
+
+  /* ── time picker ── */
+  .section-label{color:rgba(255,255,255,.9);font-size:14px;margin:26px 4px 11px;font-family:'Jua';}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);
+    color:#fff;font-family:'Jua';font-size:15px;padding:11px 16px;border-radius:14px;
+    cursor:pointer;transition:transform .12s,background .2s,color .2s;white-space:nowrap;
+  }
+  .chip:active{transform:scale(.95);}
+  .chip.on{background:#fff;color:var(--plum);border-color:#fff;box-shadow:0 6px 18px rgba(45,20,50,.25);}
+  .chip .km{display:block;font-size:11px;font-family:'Gowun Dodum';opacity:.6;margin-top:1px;}
+
+  /* ── reel card ── */
+  .card{
+    margin-top:18px;background:var(--card);border-radius:26px;padding:26px 22px 24px;
+    box-shadow:0 22px 50px rgba(36,18,40,.4);position:relative;overflow:hidden;
+  }
+  .card::before{content:"";position:absolute;inset:0;background:
+    radial-gradient(120% 80% at 50% -10%,rgba(246,169,59,.16),transparent 60%);pointer-events:none;}
+  .reel{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:138px;justify-content:center;position:relative;z-index:1;}
+  .reel-window{height:50px;overflow:hidden;width:100%;display:flex;justify-content:center;position:relative;}
+  .reel-strip{display:flex;flex-direction:column;align-items:center;transition:transform .08s linear;}
+  .reel-strip span{height:50px;line-height:50px;font-family:'Jua';white-space:nowrap;}
+  .reel-do .reel-strip span{font-size:24px;color:var(--ink-soft);}
+  .reel-si .reel-strip span{font-size:38px;color:var(--ink);}
+  .reel.idle .placeholder{font-family:'Jua';color:#cdbfd6;font-size:21px;text-align:center;line-height:1.45;}
+  .approx{margin-top:12px;text-align:center;color:var(--ink-soft);font-size:13.5px;min-height:18px;position:relative;z-index:1;}
+  .approx b{font-family:'Jua';font-weight:400;color:var(--coral);}
+
+  /* ── spin button ── */
+  .spin{
+    margin-top:18px;width:100%;border:none;border-radius:20px;padding:19px;
+    font-family:'Jua';font-size:20px;color:#fff;cursor:pointer;
+    background:linear-gradient(100deg,var(--coral),var(--gold));
+    box-shadow:0 14px 30px rgba(255,107,107,.4);transition:transform .12s,filter .2s;
+  }
+  .spin:active{transform:scale(.97);}
+  .spin:disabled{filter:grayscale(.4) brightness(.95);cursor:default;}
+
+  /* ── search actions ── */
+  .actions{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;opacity:0;max-height:0;overflow:hidden;transition:opacity .35s,max-height .35s;}
+  .actions.show{opacity:1;max-height:200px;}
+  .actions a{
+    text-decoration:none;text-align:center;font-family:'Jua';font-size:15px;padding:15px 10px;border-radius:16px;
+    background:rgba(255,255,255,.92);color:var(--plum);box-shadow:0 8px 20px rgba(36,18,40,.22);transition:transform .12s;
+  }
+  .actions a:active{transform:scale(.96);}
+  .actions a small{display:block;font-family:'Gowun Dodum';font-size:11px;opacity:.55;margin-top:2px;}
+
+  /* ── visited log ── */
+  .log{margin-top:24px;}
+  .log-head{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px;}
+  .log-head span{color:rgba(255,255,255,.9);font-family:'Jua';font-size:14px;}
+  .log-head button{background:none;border:none;color:rgba(255,255,255,.6);font-size:12px;cursor:pointer;font-family:'Gowun Dodum';text-decoration:underline;}
+  .toggle{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.82);font-size:12.5px;margin:0 4px 12px;}
+  .toggle input{width:17px;height:17px;accent-color:var(--gold);}
+  .log-list{display:flex;flex-wrap:wrap;gap:7px;}
+  .log-item{background:rgba(255,255,255,.16);color:#fff;font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.22);}
+  .log-empty{color:rgba(255,255,255,.5);font-size:12.5px;padding:2px 4px;}
+
+  .foot{margin-top:22px;text-align:center;color:rgba(255,255,255,.55);font-size:11px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="eyebrow">우리의 격주 토요일</div>
+  <h1>오늘은<br>어디로 떠날까?</h1>
+  <div class="next-date" id="nextDate"></div>
+
+  <div class="section-label">출발지 안산에서 차로</div>
+  <div class="chips" id="chips"></div>
+
+  <div class="card">
+    <div class="reel idle" id="reel">
+      <div class="placeholder" id="placeholder">시간을 고르고<br>버튼을 눌러보세요</div>
+      <div class="reel-window reel-do" id="reelDoWrap" style="display:none"><div class="reel-strip" id="reelDo"></div></div>
+      <div class="reel-window reel-si" id="reelSiWrap" style="display:none"><div class="reel-strip" id="reelSi"></div></div>
+    </div>
+    <div class="approx" id="approx"></div>
+    <button class="spin" id="spin">행선지 뽑기</button>
+    <div class="actions" id="actions">
+      <a id="naver" target="_blank" rel="noopener">네이버 지도<small>맛집 검색</small></a>
+      <a id="kakao" target="_blank" rel="noopener">카카오맵<small>맛집 검색</small></a>
+    </div>
+  </div>
+
+  <div class="log">
+    <div class="toggle"><input type="checkbox" id="noRepeat"><label for="noRepeat">다녀온 곳은 당분간 다시 안 뽑기</label></div>
+    <div class="log-head"><span>다녀온 곳</span><button id="clearLog">기록 지우기</button></div>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+  <div class="foot">소요시간은 안산 출발 평상시 고속도로 기준 어림값이에요.<br>출발 전 실제 길찾기로 한 번 더 확인하면 좋아요.</div>
+</div>
+
+<script>
+/* ── 안산 출발 차량 소요시간 버킷 (도 → 시) ── */
+const DATA = {
+  "90":{label:"1시간 30분", min:90, regions:{
+    "충청남도":["천안시","아산시","당진시","서산시","예산군","공주시"],
+    "충청북도":["청주시","진천군","음성군"],
+    "세종특별자치시":["세종시"]
+  }},
+  "120":{label:"2시간", min:120, regions:{
+    "충청남도":["홍성군","보령시","논산시","부여군","서천군","계룡시"],
+    "충청북도":["충주시"],
+    "대전광역시":["대전"],
+    "강원특별자치도":["원주시","춘천시","횡성군","홍천군"],
+    "전북특별자치도":["군산시","익산시","전주시","김제시"],
+    "경상북도":["문경시"]
+  }},
+  "180":{label:"3시간", min:180, regions:{
+    "충청북도":["제천시"],
+    "강원특별자치도":["강릉시","속초시","평창군","영월군","정선군"],
+    "경상북도":["상주시","영주시","안동시","김천시","구미시"],
+    "전북특별자치도":["정읍시","남원시"],
+    "광주광역시":["광주"],
+    "전라남도":["나주시"]
+  }},
+  "240":{label:"4시간", min:240, regions:{
+    "대구광역시":["대구"],
+    "강원특별자치도":["동해시","삼척시","태백시"],
+    "경상북도":["영천시","경산시"],
+    "경상남도":["진주시","밀양시"],
+    "전라남도":["목포시","순천시","광양시","여수시"],
+    "울산광역시":["울산"]
+  }},
+  "300":{label:"5시간", min:300, regions:{
+    "부산광역시":["부산"],
+    "경상남도":["창원시","김해시","양산시","통영시","거제시"],
+    "경상북도":["포항시","경주시"],
+    "전라남도":["해남군","완도군"]
+  }}
+};
+const ORDER=["90","120","180","240","300"];
+
+/* ── state + storage (있으면 기록 저장, 없으면 조용히 무시) ── */
+let selected="90";
+let visited=[];
+let lastResult=null;
+function loadVisited(){try{const r=localStorage.getItem("mt_visited");if(r)visited=JSON.parse(r);}catch(e){}}
+function saveVisited(){try{localStorage.setItem("mt_visited",JSON.stringify(visited));}catch(e){}}
+loadVisited();
+
+/* ── build chips ── */
+const chipsEl=document.getElementById("chips");
+ORDER.forEach(k=>{
+  const b=document.createElement("button");
+  b.className="chip"+(k===selected?" on":"");
+  b.dataset.k=k;
+  b.innerHTML=DATA[k].label;
+  b.onclick=()=>{selected=k;document.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c.dataset.k===k));};
+  chipsEl.appendChild(b);
+});
+
+/* ── next 1st / 3rd Saturday ── */
+function nthSaturdays(year,month){ // month 0-index, returns [date1st, date3rd]
+  const sats=[];
+  for(let d=1;d<=31;d++){const dt=new Date(year,month,d);if(dt.getMonth()!==month)break;if(dt.getDay()===6)sats.push(dt);}
+  return [sats[0],sats[2]];
+}
+(function setNextDate(){
+  const now=new Date();let y=now.getFullYear(),m=now.getMonth(),found=null;
+  for(let i=0;i<3 && !found;i++){
+    const [s1,s3]=nthSaturdays(y,m);
+    for(const s of [s1,s3]){if(s && s>=new Date(now.getFullYear(),now.getMonth(),now.getDate())){found=s;break;}}
+    if(!found){m++;if(m>11){m=0;y++;}}
+  }
+  const el=document.getElementById("nextDate");
+  if(found){
+    const wk=["일","월","화","수","목","금","토"][found.getDay()];
+    el.innerHTML="다음 탐방일 · <b>"+(found.getMonth()+1)+"월 "+found.getDate()+"일 ("+wk+")</b>";
+  }else{el.style.display="none";}
+})();
+
+/* ── reel animation ── */
+function buildStrip(el,list,finalIdx){
+  el.innerHTML="";
+  const loops=3, seq=[];
+  for(let l=0;l<loops;l++) list.forEach(v=>seq.push(v));
+  for(let i=0;i<=finalIdx;i++) seq.push(list[i]);
+  seq.forEach(v=>{const s=document.createElement("span");s.textContent=v;el.appendChild(s);});
+  return seq.length-1; // final position index in strip
+}
+function spinReel(wrap,strip,list,finalIdx,duration){
+  return new Promise(res=>{
+    const pos=buildStrip(strip,list,finalIdx);
+    wrap.style.display="flex";
+    strip.style.transition="none";strip.style.transform="translateY(0)";
+    void strip.offsetHeight;
+    strip.style.transition="transform "+duration+"ms cubic-bezier(.15,.7,.2,1)";
+    strip.style.transform="translateY(-"+(pos*50)+"px)";
+    setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(18);res();},duration);
+  });
+}
+
+const reel=document.getElementById("reel");
+const spinBtn=document.getElementById("spin");
+const actions=document.getElementById("actions");
+
+async function spin(){
+  const pool=[];
+  const regions=DATA[selected].regions;
+  Object.keys(regions).forEach(prov=>regions[prov].forEach(city=>pool.push({prov,city})));
+
+  let candidates=pool;
+  if(document.getElementById("noRepeat").checked){
+    const filtered=pool.filter(p=>!visited.includes(p.prov+" "+p.city));
+    if(filtered.length>0)candidates=filtered; // 다 갔으면 전체에서 다시
+  }
+  const pick=candidates[Math.floor(Math.random()*candidates.length)];
+
+  spinBtn.disabled=true;
+  actions.classList.remove("show");
+  reel.classList.remove("idle");
+  document.getElementById("placeholder").style.display="none";
+  document.getElementById("approx").innerHTML="";
+
+  const provList=Object.keys(DATA[selected].regions);
+  const provIdx=provList.indexOf(pick.prov);
+  const siList=DATA[selected].regions[pick.prov];
+  const siIdx=siList.indexOf(pick.city);
+
+  await spinReel(document.getElementById("reelDoWrap"),document.getElementById("reelDo"),provList,provIdx,1500);
+  await spinReel(document.getElementById("reelSiWrap"),document.getElementById("reelSi"),siList,siIdx,1700);
+
+  document.getElementById("approx").innerHTML="안산에서 차로 <b>약 "+DATA[selected].label+"</b> 거리";
+  lastResult=pick;
+  const q=encodeURIComponent(pick.city+" 맛집");
+  document.getElementById("naver").href="https://map.naver.com/p/search/"+q;
+  document.getElementById("kakao").href="https://map.kakao.com/?q="+q;
+  actions.classList.add("show");
+
+  const tag=pick.prov+" "+pick.city;
+  if(!visited.includes(tag)){visited.unshift(tag);if(visited.length>40)visited.pop();saveVisited();renderLog();}
+  spinBtn.disabled=false;
+  spinBtn.textContent="다시 뽑기";
+}
+spinBtn.onclick=spin;
+
+/* ── visited log ── */
+function renderLog(){
+  const el=document.getElementById("logList");
+  el.innerHTML="";
+  if(visited.length===0){el.innerHTML='<div class="log-empty">아직 다녀온 곳이 없어요</div>';return;}
+  visited.forEach(v=>{const d=document.createElement("div");d.className="log-item";d.textContent=v;el.appendChild(d);});
+}
+document.getElementById("clearLog").onclick=()=>{if(confirm("다녀온 곳 기록을 모두 지울까요?")){visited=[];saveVisited();renderLog();}};
+renderLog();
+</script>
+</body>
+</html>
